@@ -68,14 +68,13 @@ describe('EXIT_BREAK_EARLY', () => {
       ...midBreakState,
       mode: 'focus',
       remainingSeconds: 20 * 60,
-      isRunning: true,
       bankSeconds: 10 * 60,
       savedFocusSeconds: null,
       canUseBank: false,
     });
   });
 
-  it('banks leftover direct break time and resets to full focus duration when savedFocusSeconds is null', () => {
+  it('banks leftover break time and resets to full focus duration when savedFocusSeconds is null', () => {
     const directBreakState: TimeBankState = {
       ...createInitialTimeBankState(),
       mode: 'break',

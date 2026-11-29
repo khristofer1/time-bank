@@ -83,26 +83,15 @@ export function withdrawBankForBreak(
  * (mid-focus bank break) or starts a fresh focus block (direct post-focus break).
  */
 export function exitBreakEarly(
-  currentBankSeconds: number,
-  remainingBreakSeconds: number,
   savedFocusSeconds: number | null,
   config: TimeBankConfig,
 ): ExitBreakResult {
-  const maxBankSeconds = config.longBreakMinutes * 60;
-  const { nextBankSeconds, actualAddedSeconds } = capBankSeconds(
-    currentBankSeconds,
-    remainingBreakSeconds,
-    maxBankSeconds,
-  );
-
   const isResumedFocus = savedFocusSeconds !== null;
   const nextFocusSeconds = isResumedFocus
     ? savedFocusSeconds
     : config.focusMinutes * 60;
 
   return {
-    nextBankSeconds,
-    actualAddedSeconds,
     nextFocusSeconds,
     nextSavedFocusSeconds: null,
     isResumedFocus,

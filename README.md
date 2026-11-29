@@ -33,9 +33,11 @@
 * Exiting break session, either automatically or manually (cf. Rule number 5), will lock mid-focus bank withdrawal eligibility.
 
 
-* **Using vs. Storing the Reward:**
-* Upon completing a focus session, the user can either start the earned break immediately or deposit the earned break duration into the Time Bank.
+* **Storing and Withdrawing the Reward:**
+* Upon completing a focus session, the earned break duration will be deposited into the Time Bank.
 * Deposits are **clamped at maximum bank capacity**—any seconds beyond the cap are discarded/overflowed, and only the space actually available in the bank counts as **actual added seconds**.
+* The user can use the stored reward fully or partially. For example, the user takes out 5 minutes out of 15 minutes, leaving 10 minutes in the bank. The default option is to take it fully.
+* The user also can proceed to the next focus session without taking any break session, keeping both the withdrawal eligibility and the stored reward intact in the bank.
 
 
 
@@ -48,7 +50,7 @@ Session advancement for the final session is evaluated as follows:
 * **Final-Session Hold (Session 5) — Two User-Configurable Modes:**
 * **Opt-In Mode ("Save the high reward for later"):**
 * Session 5 **remains held at Session 5** whenever the **actual added seconds** deposited into the bank are **strictly less than the full long break duration** (for example, if the bank was already partially or completely full).
-* Even while held at Session 5, the user still receives the normal **short break** reward—holding only prevents the session counter from resetting back to Session 1.
+* Even while held at Session 5, the user still receives the normal **short break** reward—holding prevents the session counter from resetting back to Session 1 and giving the user the long break reward.
 * Session 5 resets to **Session 1** only when the **full long break duration** fits and is added into the bank.
 
 
@@ -81,7 +83,7 @@ Session advancement for the final session is evaluated as follows:
 ### 5. Exiting a Break Early
 
 * **Banking Unused Time:**
-* Ending any break early deposits all remaining unused break seconds back into the Time Bank (clamped at **maximum bank capacity**), and locks the bank withdrawal until a focus block is finished.
+* Ending any break early deposits all remaining unused break seconds back into the Time Bank and locks the bank withdrawal until a focus block is finished.
 * Exiting a break early **never** changes the current session number.
 
 

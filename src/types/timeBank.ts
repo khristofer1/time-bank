@@ -20,7 +20,7 @@ export interface WithdrawBankResult {
   nextCanUseBank: boolean;
 }
 
-export interface ExitBreakResult extends CapBankResult {
+export interface ExitBreakResult {
   nextFocusSeconds: number;
   nextSavedFocusSeconds: null;
   isResumedFocus: boolean;

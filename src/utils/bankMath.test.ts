@@ -72,7 +72,7 @@ describe('standalone helper guards', () => {
   });
 
   it('reports isResumedFocus accurately in exitBreakEarly', () => {
-    expect(exitBreakEarly(0, 5 * 60, 12 * 60, DEFAULT_CONFIG).isResumedFocus).toBe(true);
-    expect(exitBreakEarly(0, 5 * 60, null, DEFAULT_CONFIG).isResumedFocus).toBe(false);
+    expect(exitBreakEarly(12 * 60, DEFAULT_CONFIG).isResumedFocus).toBe(true);
+    expect(exitBreakEarly(null, DEFAULT_CONFIG).isResumedFocus).toBe(false);
   });
 });

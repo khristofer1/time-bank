@@ -61,8 +61,6 @@ export function timeBankReducer(
       }
 
       const exitResult = exitBreakEarly(
-        state.bankSeconds,
-        state.remainingSeconds,
         state.savedFocusSeconds,
         state.config,
       );
@@ -70,9 +68,9 @@ export function timeBankReducer(
       return {
         ...state,
         mode: 'focus',
+        bankSeconds: state.bankSeconds + state.remainingSeconds,
         remainingSeconds: exitResult.nextFocusSeconds,
         isRunning: true,
-        bankSeconds: exitResult.nextBankSeconds,
         savedFocusSeconds: exitResult.nextSavedFocusSeconds,
       };
     }
