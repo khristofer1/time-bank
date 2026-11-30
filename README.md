@@ -72,7 +72,7 @@ Session advancement for the final session is evaluated as follows:
 
 
 * **Behavior When Triggered:**
-* Transfers the **entire** Time Bank balance into the active break timer and sets the bank balance to **0**.
+* Transfers some portion or all of Time Bank balance into the active break timer and sets the bank balance accordingly.
 * Saves the remaining focus duration so the interrupted focus block can be resumed later.
 * **Locks** further bank withdrawals until the current focus block is eventually completed (preventing repeated withdraw/exit cycles within the same focus session).
 * Does **not** alter the current session number.

@@ -4,7 +4,6 @@ import { DEFAULT_CONFIG } from '../config/timeBankConfig';
 import {
   capBankSeconds,
   getNextSessionNumber,
-  withdrawBankForBreak,
   exitBreakEarly,
 } from './bankMath';
 
@@ -67,10 +66,6 @@ describe('getNextSessionNumber', () => {
 });
 
 describe('standalone helper guards', () => {
-  it('returns null from withdrawBankForBreak when bank is empty', () => {
-    expect(withdrawBankForBreak(0, 20 * 60, true)).toBeNull();
-  });
-
   it('reports isResumedFocus accurately in exitBreakEarly', () => {
     expect(exitBreakEarly(12 * 60, DEFAULT_CONFIG).isResumedFocus).toBe(true);
     expect(exitBreakEarly(null, DEFAULT_CONFIG).isResumedFocus).toBe(false);

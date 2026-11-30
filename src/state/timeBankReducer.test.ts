@@ -6,7 +6,7 @@ import {
 } from "./timeBankReducer";
 
 describe('WITHDRAW_BANK_MID_FOCUS', () => {
-  it('withdraws bank mid-focus, saves remaining focus, and locks bank access', () => {
+  it('withdraws bank mid-focus fully, saves remaining focus, and locks bank access', () => {
     const state: TimeBankState = {
       ...createInitialTimeBankState(),
       mode: 'focus',
@@ -29,6 +29,27 @@ describe('WITHDRAW_BANK_MID_FOCUS', () => {
     });
   });
 
+  it('returns unused time after a partial mid-focus withdrawal', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      isRunning: true,
+      bankSeconds: 30 * 60,
+      canUseBank: true,
+    }
+
+    const next = timeBankReducer(state, { type: "WITHDRAW_BANK_MID_FOCUS", seconds: 7 * 60 })
+
+    expect(next).toEqual({
+      ...state,
+      mode: 'break',
+      remainingSeconds: 7 * 60,
+      isRunning: true,
+      bankSeconds: 23 * 60,
+      savedFocusSeconds: state.remainingSeconds,
+      canUseBank: false,
+    })
+  })
+
   it('ignores WITHDRAW_BANK_MID_FOCUS when locked (canUseBank: false) or not in focus mode', () => {
     const lockedState: TimeBankState = {
       ...createInitialTimeBankState(),
@@ -44,7 +65,7 @@ describe('WITHDRAW_BANK_MID_FOCUS', () => {
       mode: 'break',
       remainingSeconds: 10 * 60,
       bankSeconds: 10 * 60,
-      canUseBank: true,
+      canUseBank: false,
     };
     expect(timeBankReducer(breakState, { type: 'WITHDRAW_BANK_MID_FOCUS' })).toBe(breakState);
   });
@@ -141,6 +162,7 @@ describe('START_BREAK', () => {
       remainingSeconds: 5 * 60,
       isRunning: true,
       bankSeconds: 10 * 60,
+      canUseBank: false,
     });
   });
 
@@ -224,4 +246,34 @@ describe('EXIT_BREAK_EARLY', () => {
       canUseBank: false,
     });
   });
+
+  it('withdraws bank mid-focus and exit early', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      remainingSeconds: 20 * 60,
+      isRunning: true,
+      bankSeconds: 30 * 60,
+      canUseBank: true,
+    }
+    const breakMidFocusState = timeBankReducer(state, {
+      type: 'WITHDRAW_BANK_MID_FOCUS',
+      seconds: 7 * 60
+    })
+    const partiallyUsedBreakState = {
+      ...breakMidFocusState,
+      remainingSeconds: 1 * 60,
+    }
+
+    const next = timeBankReducer(partiallyUsedBreakState, { type: "EXIT_BREAK_EARLY" })
+
+    expect(next).toEqual({
+      ...state,
+      mode: 'focus',
+      remainingSeconds: 20 * 60,
+      isRunning: true,
+      bankSeconds: 24 * 60,
+      savedFocusSeconds: null,
+      canUseBank: false,
+    })
+  })
 })

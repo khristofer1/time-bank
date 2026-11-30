@@ -2,7 +2,6 @@ import type {
   CapBankResult,
   ExitBreakResult,
   TimeBankConfig,
-  WithdrawBankResult,
 } from '../types/timeBank';
 
 /**
@@ -60,28 +59,6 @@ export function getNextSessionNumber(
   return shouldHoldFinalSession(actualAddedSeconds, config)
     ? config.sessionsPerSet
     : 1;
-}
-
-/**
- * Mid-focus bank withdrawal: moves stored bank seconds into the active break timer,
- * saves remaining focus seconds to resume later, and locks bank access until the
- * current focus block completes. Returns `null` if locked or bank is empty.
- */
-export function withdrawBankForBreak(
-  currentBankSeconds: number,
-  remainingFocusSeconds: number,
-  canUseBank: boolean,
-): WithdrawBankResult | null {
-  if (!canUseBank || currentBankSeconds <= 0) {
-    return null;
-  }
-
-  return {
-    breakSeconds: currentBankSeconds,
-    nextBankSeconds: 0,
-    savedFocusSeconds: remainingFocusSeconds,
-    nextCanUseBank: false,
-  };
 }
 
 /**

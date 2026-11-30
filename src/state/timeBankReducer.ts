@@ -3,7 +3,6 @@ import {
   capBankSeconds,
   getNextSessionNumber,
   shouldHoldFinalSession,
-  withdrawBankForBreak,
   exitBreakEarly,
 } from '../utils/bankMath';
 import type {
@@ -48,10 +47,10 @@ export function timeBankReducer(
       );
       const rewardSeconds =
         isFinalSession &&
-        !shouldHoldFinalSession(
-          longBreakDeposit.actualAddedSeconds,
-          state.config,
-        )
+          !shouldHoldFinalSession(
+            longBreakDeposit.actualAddedSeconds,
+            state.config,
+          )
           ? longBreakSeconds
           : shortBreakSeconds;
       const rewardDeposit = capBankSeconds(
@@ -88,9 +87,7 @@ export function timeBankReducer(
         !Number.isInteger(breakSeconds) ||
         breakSeconds <= 0 ||
         breakSeconds > state.bankSeconds
-      ) {
-        return state;
-      }
+      ) return state;
 
       return {
         ...state,
@@ -98,32 +95,31 @@ export function timeBankReducer(
         remainingSeconds: breakSeconds,
         isRunning: true,
         bankSeconds: state.bankSeconds - breakSeconds,
+        canUseBank: false,
       };
     }
 
     case 'WITHDRAW_BANK_MID_FOCUS': {
-      if (state.mode !== 'focus') {
-        return state;
-      }
+      if (
+        state.mode !== 'focus' ||
+        state.canUseBank === false
+      ) return state;
 
-      const withdrawal = withdrawBankForBreak(
-        state.bankSeconds,
-        state.remainingSeconds,
-        state.canUseBank,
-      );
-
-      if (!withdrawal) {
-        return state;
-      }
+      const breakSeconds = action.seconds ?? state.bankSeconds;
+      if (
+        !Number.isInteger(breakSeconds) ||
+        breakSeconds <= 0 ||
+        breakSeconds > state.bankSeconds
+      ) return state;
 
       return {
         ...state,
         mode: 'break',
-        remainingSeconds: withdrawal.breakSeconds,
+        remainingSeconds: breakSeconds,
         isRunning: true,
-        bankSeconds: withdrawal.nextBankSeconds,
-        savedFocusSeconds: withdrawal.savedFocusSeconds,
-        canUseBank: withdrawal.nextCanUseBank,
+        bankSeconds: state.bankSeconds - breakSeconds,
+        savedFocusSeconds: state.remainingSeconds,
+        canUseBank: false,
       };
     }
 
