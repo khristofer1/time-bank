@@ -21,7 +21,7 @@ export function createInitialTimeBankState(
     remainingSeconds: config.focusMinutes * 60,
     isRunning: false,
     bankSeconds: 0,
-    savedFocusSeconds: null,
+    savedFocusSeconds: 0,
     canUseBank: true,
   };
 }
@@ -68,7 +68,7 @@ export function timeBankReducer(
         remainingSeconds: state.config.focusMinutes * 60,
         isRunning: false,
         bankSeconds: rewardDeposit.nextBankSeconds,
-        savedFocusSeconds: null,
+        savedFocusSeconds: 0,
         canUseBank: true,
       };
     }
@@ -76,34 +76,10 @@ export function timeBankReducer(
     case 'START_BREAK': {
       if (
         state.mode !== 'focus' ||
-        state.isRunning ||
-        state.savedFocusSeconds !== null
+        state.canUseBank === false
       ) {
         return state;
       }
-
-      const breakSeconds = action.seconds ?? state.bankSeconds;
-      if (
-        !Number.isInteger(breakSeconds) ||
-        breakSeconds <= 0 ||
-        breakSeconds > state.bankSeconds
-      ) return state;
-
-      return {
-        ...state,
-        mode: 'break',
-        remainingSeconds: breakSeconds,
-        isRunning: true,
-        bankSeconds: state.bankSeconds - breakSeconds,
-        canUseBank: false,
-      };
-    }
-
-    case 'WITHDRAW_BANK_MID_FOCUS': {
-      if (
-        state.mode !== 'focus' ||
-        state.canUseBank === false
-      ) return state;
 
       const breakSeconds = action.seconds ?? state.bankSeconds;
       if (

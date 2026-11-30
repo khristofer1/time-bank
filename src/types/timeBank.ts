@@ -15,8 +15,7 @@ export interface CapBankResult {
 
 export interface ExitBreakResult {
   nextFocusSeconds: number;
-  nextSavedFocusSeconds: null;
-  isResumedFocus: boolean;
+  nextSavedFocusSeconds: number;
 }
 
 export interface TimeBankState {
@@ -26,12 +25,11 @@ export interface TimeBankState {
   remainingSeconds: number;
   isRunning: boolean;
   bankSeconds: number;
-  savedFocusSeconds: number | null;
+  savedFocusSeconds: number;
   canUseBank: boolean;
 }
 
 export type TimeBankAction =
   | { type: 'COMPLETE_FOCUS' }
   | { type: 'START_BREAK'; seconds?: number }
-  | { type: 'WITHDRAW_BANK_MID_FOCUS'; seconds?: number }
   | { type: 'EXIT_BREAK_EARLY' };

@@ -4,7 +4,6 @@ import { DEFAULT_CONFIG } from '../config/timeBankConfig';
 import {
   capBankSeconds,
   getNextSessionNumber,
-  exitBreakEarly,
 } from './bankMath';
 
 describe('capBankSeconds', () => {
@@ -62,12 +61,5 @@ describe('getNextSessionNumber', () => {
 
   it('opt-in: resets session 5 -> 1 when actualAddedSeconds === longBreakMinutes', () => {
     expect(getNextSessionNumber(5, 30 * 60, optInConfig)).toBe(1);
-  });
-});
-
-describe('standalone helper guards', () => {
-  it('reports isResumedFocus accurately in exitBreakEarly', () => {
-    expect(exitBreakEarly(12 * 60, DEFAULT_CONFIG).isResumedFocus).toBe(true);
-    expect(exitBreakEarly(null, DEFAULT_CONFIG).isResumedFocus).toBe(false);
   });
 });

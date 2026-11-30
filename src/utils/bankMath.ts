@@ -62,21 +62,19 @@ export function getNextSessionNumber(
 }
 
 /**
- * Early break exit restores `savedFocusSeconds` for a mid-focus bank break,
- * or starts a fresh focus block for a standard break after finishing a focus session.
+ * Early break exit restores `savedFocusSeconds` or starts a fresh focus block
+ * after finishing a focus session.
  */
 export function exitBreakEarly(
-  savedFocusSeconds: number | null,
+  savedFocusSeconds: number,
   config: TimeBankConfig,
 ): ExitBreakResult {
-  const isResumedFocus = savedFocusSeconds !== null;
-  const nextFocusSeconds = isResumedFocus
+  const nextFocusSeconds = savedFocusSeconds > 0
     ? savedFocusSeconds
     : config.focusMinutes * 60;
 
   return {
     nextFocusSeconds,
-    nextSavedFocusSeconds: null,
-    isResumedFocus,
+    nextSavedFocusSeconds: 0,
   };
 }
