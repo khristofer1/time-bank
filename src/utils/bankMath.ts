@@ -61,6 +61,15 @@ export function getNextSessionNumber(
     : 1;
 }
 
+export function getFocusSecondsAfterBreak(
+  savedFocusSeconds: number,
+  config: TimeBankConfig,
+): number {
+  return savedFocusSeconds > 0
+    ? savedFocusSeconds
+    : config.focusMinutes * 60;
+}
+
 /**
  * Early break exit restores `savedFocusSeconds` or starts a fresh focus block
  * after finishing a focus session.
@@ -69,12 +78,8 @@ export function exitBreakEarly(
   savedFocusSeconds: number,
   config: TimeBankConfig,
 ): ExitBreakResult {
-  const nextFocusSeconds = savedFocusSeconds > 0
-    ? savedFocusSeconds
-    : config.focusMinutes * 60;
-
   return {
-    nextFocusSeconds,
+    nextFocusSeconds: getFocusSecondsAfterBreak(savedFocusSeconds, config),
     nextSavedFocusSeconds: 0,
   };
 }

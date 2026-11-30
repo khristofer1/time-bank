@@ -30,6 +30,9 @@ export interface TimeBankState {
 }
 
 export type TimeBankAction =
+  | { type: 'START_TIMER' }
+  | { type: 'PAUSE_TIMER' }
+  | { type: 'TICK_TIMER' }
   | { type: 'COMPLETE_FOCUS' }
   | { type: 'START_BREAK'; seconds?: number }
   | { type: 'EXIT_BREAK_EARLY' };
