@@ -38,5 +38,7 @@ export interface TimeBankState {
 }
 
 export type TimeBankAction =
+  | { type: 'COMPLETE_FOCUS' }
+  | { type: 'START_BREAK'; seconds?: number }
   | { type: 'WITHDRAW_BANK_MID_FOCUS' }
   | { type: 'EXIT_BREAK_EARLY' };

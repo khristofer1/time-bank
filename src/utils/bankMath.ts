@@ -78,9 +78,8 @@ export function withdrawBankForBreak(
 }
 
 /**
- * Early break exit: banks any unused break seconds via `capBankSeconds`,
- * without changing `sessionNumber`, then either restores `savedFocusSeconds`
- * (mid-focus bank break) or starts a fresh focus block (direct post-focus break).
+ * Early break exit restores `savedFocusSeconds` for a mid-focus bank break,
+ * or starts a fresh focus block for a standard break after finishing a focus session.
  */
 export function exitBreakEarly(
   savedFocusSeconds: number | null,

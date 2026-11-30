@@ -50,6 +50,128 @@ describe('WITHDRAW_BANK_MID_FOCUS', () => {
   });
 });
 
+describe('COMPLETE_FOCUS', () => {
+  it('deposits a short reward, advances the session, and unlocks bank access', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      mode: 'focus',
+      isRunning: true,
+      bankSeconds: 2 * 60,
+      canUseBank: false,
+    };
+
+    const next = timeBankReducer(state, { type: 'COMPLETE_FOCUS' });
+
+    expect(next).toEqual({
+      ...state,
+      sessionNumber: 2,
+      remainingSeconds: state.config.focusMinutes * 60,
+      isRunning: false,
+      bankSeconds: 17 * 60,
+      savedFocusSeconds: null,
+      canUseBank: true,
+    });
+  });
+
+  it('holds the final session and deposits a short reward when strict hold is enabled', () => {
+    const config = {
+      ...createInitialTimeBankState().config,
+      strictHold: true,
+    };
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(config),
+      mode: 'focus',
+      sessionNumber: config.sessionsPerSet,
+      isRunning: true,
+      bankSeconds: 1,
+    };
+
+    const next = timeBankReducer(state, { type: 'COMPLETE_FOCUS' });
+
+    expect(next.sessionNumber).toBe(config.sessionsPerSet);
+    expect(next.bankSeconds).toBe(1 + config.shortBreakMinutes * 60);
+  });
+
+  it('holds the final session when the long reward would add only a short break amount', () => {
+    const config = createInitialTimeBankState().config;
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(config),
+      mode: 'focus',
+      sessionNumber: config.sessionsPerSet,
+      isRunning: true,
+      bankSeconds: (config.longBreakMinutes - config.shortBreakMinutes) * 60,
+    };
+
+    const next = timeBankReducer(state, { type: 'COMPLETE_FOCUS' });
+
+    expect(next.sessionNumber).toBe(config.sessionsPerSet);
+    expect(next.bankSeconds).toBe(config.longBreakMinutes * 60);
+  });
+
+  it('deposits a long reward and resets the final session when enough capacity is available', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      mode: 'focus',
+      sessionNumber: 5,
+      isRunning: true,
+    };
+
+    const next = timeBankReducer(state, { type: 'COMPLETE_FOCUS' });
+
+    expect(next.sessionNumber).toBe(1);
+    expect(next.bankSeconds).toBe(state.config.longBreakMinutes * 60);
+  });
+});
+
+describe('START_BREAK', () => {
+  it('withdraws the selected amount from the bank to start a standard break', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      bankSeconds: 15 * 60,
+    };
+
+    const next = timeBankReducer(state, {
+      type: 'START_BREAK',
+      seconds: 5 * 60,
+    });
+
+    expect(next).toEqual({
+      ...state,
+      mode: 'break',
+      remainingSeconds: 5 * 60,
+      isRunning: true,
+      bankSeconds: 10 * 60,
+    });
+  });
+
+  it('uses the entire bank when no withdrawal amount is specified', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      bankSeconds: 15 * 60,
+    };
+
+    const next = timeBankReducer(state, { type: 'START_BREAK' });
+
+    expect(next.mode).toBe('break');
+    expect(next.remainingSeconds).toBe(15 * 60);
+    expect(next.bankSeconds).toBe(0);
+  });
+
+  it('ignores a withdrawal that exceeds the bank balance', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      bankSeconds: 5 * 60,
+    };
+
+    expect(
+      timeBankReducer(state, {
+        type: 'START_BREAK',
+        seconds: 6 * 60,
+      }),
+    ).toBe(state);
+  });
+});
+
 describe('EXIT_BREAK_EARLY', () => {
   it('returns unused break time to bank and restores savedFocusSeconds on EXIT_BREAK_EARLY', () => {
     const midBreakState: TimeBankState = {
@@ -74,28 +196,32 @@ describe('EXIT_BREAK_EARLY', () => {
     });
   });
 
-  it('banks leftover break time and resets to full focus duration when savedFocusSeconds is null', () => {
-    const directBreakState: TimeBankState = {
+  it('returns unused partial-break time without exceeding the pre-break bank balance', () => {
+    const bankState: TimeBankState = {
       ...createInitialTimeBankState(),
-      mode: 'break',
       sessionNumber: 2,
-      remainingSeconds: 10 * 60,
-      isRunning: true,
-      bankSeconds: 5 * 60,
-      savedFocusSeconds: null,
-      canUseBank: false,
+      bankSeconds: 15 * 60,
+    };
+    const breakState = timeBankReducer(bankState, {
+      type: 'START_BREAK',
+      seconds: 5 * 60,
+    });
+    const partiallyUsedBreakState = {
+      ...breakState,
+      remainingSeconds: 2 * 60,
     };
 
-    const next = timeBankReducer(directBreakState, { type: 'EXIT_BREAK_EARLY' });
+    const next = timeBankReducer(partiallyUsedBreakState, { type: 'EXIT_BREAK_EARLY' });
 
     expect(next).toEqual({
-      ...directBreakState,
+      ...partiallyUsedBreakState,
       mode: 'focus',
       sessionNumber: 2,
-      remainingSeconds: directBreakState.config.focusMinutes * 60,
+      remainingSeconds: bankState.config.focusMinutes * 60,
       isRunning: true,
-      bankSeconds: 15 * 60,
+      bankSeconds: 12 * 60,
       savedFocusSeconds: null,
+      canUseBank: false,
     });
   });
 })
