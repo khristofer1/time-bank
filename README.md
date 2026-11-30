@@ -97,6 +97,15 @@ Session advancement for the final session is evaluated as follows:
 
 ---
 
-### 6. Architecture
+### 6. Break Time Ends Naturally
+
+* When the break session ends naturally, an alarm rings, and then it transitions to the focus session paused.
+* When transitioning to the focus session, it loads a saved focus time if any. If not, it loads a fresh full focus time duration.
+
+
+
+---
+
+### 7. Architecture
 
 * **Tech Stack & Structure:** React, TypeScript (`strict: true`, `verbatimModuleSyntax: true`), Vite, Vitest, and Tailwind CSS.
