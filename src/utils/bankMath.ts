@@ -27,6 +27,18 @@ export function capBankSeconds(
   };
 }
 
+export function shouldHoldFinalSession(
+  actualAddedSeconds: number,
+  config: TimeBankConfig,
+): boolean {
+  const longBreakSeconds = config.longBreakMinutes * 60;
+  const shortBreakSeconds = config.shortBreakMinutes * 60;
+
+  return config.strictHold
+    ? actualAddedSeconds < longBreakSeconds
+    : actualAddedSeconds <= shortBreakSeconds;
+}
+
 /**
  * Post-focus session progression:
  * 1. Non-final sessions: advances (1 to [sessionsPerSet - 1])
@@ -39,20 +51,15 @@ export function getNextSessionNumber(
   actualAddedSeconds: number,
   config: TimeBankConfig,
 ): number {
-  const longBreakSeconds = config.longBreakMinutes * 60;
-  const shortBreakSeconds = config.shortBreakMinutes * 60;
-
   const isFinalSession = currentSessionNumber === config.sessionsPerSet;
 
   if (!isFinalSession) {
     return currentSessionNumber + 1;
   }
 
-  const shouldHoldFinalSession = config.strictHold
-    ? actualAddedSeconds < longBreakSeconds
-    : actualAddedSeconds <= shortBreakSeconds;
-
-  return shouldHoldFinalSession ? config.sessionsPerSet : 1;
+  return shouldHoldFinalSession(actualAddedSeconds, config)
+    ? config.sessionsPerSet
+    : 1;
 }
 
 /**

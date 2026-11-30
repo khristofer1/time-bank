@@ -2,6 +2,7 @@ import { DEFAULT_CONFIG } from '../config/timeBankConfig';
 import {
   capBankSeconds,
   getNextSessionNumber,
+  shouldHoldFinalSession,
   withdrawBankForBreak,
   exitBreakEarly,
 } from '../utils/bankMath';
@@ -45,11 +46,12 @@ export function timeBankReducer(
         longBreakSeconds,
         maxBankSeconds,
       );
-      const shouldHoldFinalSession = state.config.strictHold
-        ? longBreakDeposit.actualAddedSeconds < longBreakSeconds
-        : longBreakDeposit.actualAddedSeconds <= shortBreakSeconds;
       const rewardSeconds =
-        isFinalSession && !shouldHoldFinalSession
+        isFinalSession &&
+        !shouldHoldFinalSession(
+          longBreakDeposit.actualAddedSeconds,
+          state.config,
+        )
           ? longBreakSeconds
           : shortBreakSeconds;
       const rewardDeposit = capBankSeconds(
