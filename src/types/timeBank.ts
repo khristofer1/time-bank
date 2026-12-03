@@ -35,4 +35,5 @@ export type TimeBankAction =
   | { type: 'TICK_TIMER' }
   | { type: 'COMPLETE_FOCUS' }
   | { type: 'START_BREAK'; seconds?: number }
+  | { type: 'SKIP_BREAK' }
   | { type: 'EXIT_BREAK_EARLY' };

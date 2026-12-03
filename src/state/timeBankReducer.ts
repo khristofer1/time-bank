@@ -39,10 +39,10 @@ function completeFocus(state: TimeBankState): TimeBankState {
   );
   const rewardSeconds =
     isFinalSession &&
-    !shouldHoldFinalSession(
-      longBreakDeposit.actualAddedSeconds,
-      state.config,
-    )
+      !shouldHoldFinalSession(
+        longBreakDeposit.actualAddedSeconds,
+        state.config,
+      )
       ? longBreakSeconds
       : shortBreakSeconds;
   const rewardDeposit = capBankSeconds(
@@ -53,12 +53,13 @@ function completeFocus(state: TimeBankState): TimeBankState {
 
   return {
     ...state,
+    mode: 'break',
     sessionNumber: getNextSessionNumber(
       state.sessionNumber,
       rewardDeposit.actualAddedSeconds,
       state.config,
     ),
-    remainingSeconds: state.config.focusMinutes * 60,
+    remainingSeconds: 0,
     isRunning: false,
     bankSeconds: rewardDeposit.nextBankSeconds,
     savedFocusSeconds: 0,
@@ -135,8 +136,15 @@ export function timeBankReducer(
     }
 
     case 'START_BREAK': {
+      const isMidFocusBreak = state.mode === 'focus';
+      const isPostFocusBreak =
+        state.mode === 'break' &&
+        !state.isRunning &&
+        state.remainingSeconds === 0 &&
+        state.savedFocusSeconds === 0;
+
       if (
-        state.mode !== 'focus' ||
+        (!isMidFocusBreak && !isPostFocusBreak) ||
         state.canUseBank === false
       ) {
         return state;
@@ -155,8 +163,26 @@ export function timeBankReducer(
         remainingSeconds: breakSeconds,
         isRunning: true,
         bankSeconds: state.bankSeconds - breakSeconds,
-        savedFocusSeconds: state.remainingSeconds,
+        savedFocusSeconds: isMidFocusBreak ? state.remainingSeconds : 0,
         canUseBank: false,
+      };
+    }
+
+    case 'SKIP_BREAK': {
+      if (
+        state.mode !== 'break' ||
+        state.isRunning ||
+        state.remainingSeconds !== 0 ||
+        state.savedFocusSeconds !== 0
+      ) {
+        return state;
+      }
+
+      return {
+        ...state,
+        mode: 'focus',
+        remainingSeconds: state.config.focusMinutes * 60,
+        isRunning: true,
       };
     }
 

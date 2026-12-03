@@ -36,6 +36,7 @@
 * **Storing and Withdrawing the Reward:**
 * Upon completing a focus session, the earned break duration will be deposited into the Time Bank.
 * Deposits are **clamped at maximum bank capacity**—any seconds beyond the cap are discarded/overflowed, and only the space actually available in the bank counts as **actual added seconds**.
+* Focus completion transitions to **Break mode paused**. The user can start a break using some or all of the banked time, or skip the break.
 * The user can use the stored reward fully or partially. For example, the user takes out 5 minutes out of 15 minutes, leaving 10 minutes in the bank. The default option is to take it fully.
 * Starting a break withdraws the selected duration from the bank and loads it into the break timer. Any time not withdrawn stays in the bank.
 * The user also can proceed to the next focus session without taking any break session, keeping both the withdrawal eligibility and the stored reward intact in the bank.

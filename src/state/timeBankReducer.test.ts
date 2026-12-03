@@ -65,8 +65,9 @@ describe('TIMER_CONTROLS', () => {
 
     expect(timeBankReducer(state, { type: 'TICK_TIMER' })).toEqual({
       ...state,
+      mode: 'break',
       sessionNumber: 2,
-      remainingSeconds: state.config.focusMinutes * 60,
+      remainingSeconds: 0,
       isRunning: false,
       bankSeconds: state.config.shortBreakMinutes * 60,
       canUseBank: true,
@@ -120,6 +121,8 @@ describe('START_BREAK', () => {
   it('uses the entire bank when no withdrawal amount is specified', () => {
     const state: TimeBankState = {
       ...createInitialTimeBankState(),
+      mode: 'break',
+      remainingSeconds: 0,
       bankSeconds: 15 * 60,
     };
 
@@ -156,6 +159,8 @@ describe('START_BREAK', () => {
   it('withdraws the selected amount from the bank to start a break', () => {
     const state: TimeBankState = {
       ...createInitialTimeBankState(),
+      mode: 'break',
+      remainingSeconds: 0,
       bankSeconds: 15 * 60,
     };
 
@@ -170,7 +175,7 @@ describe('START_BREAK', () => {
       remainingSeconds: 5 * 60,
       isRunning: true,
       bankSeconds: 10 * 60,
-      savedFocusSeconds: 30 * 60,
+      savedFocusSeconds: 0,
       canUseBank: false,
     });
   });
@@ -245,8 +250,9 @@ describe('COMPLETE_FOCUS', () => {
 
     expect(next).toEqual({
       ...state,
+      mode: 'break',
       sessionNumber: 2,
-      remainingSeconds: state.config.focusMinutes * 60,
+      remainingSeconds: 0,
       isRunning: false,
       bankSeconds: 17 * 60,
       savedFocusSeconds: 0,
@@ -300,7 +306,41 @@ describe('COMPLETE_FOCUS', () => {
     const next = timeBankReducer(state, { type: 'COMPLETE_FOCUS' });
 
     expect(next.sessionNumber).toBe(1);
+    expect(next.mode).toBe('break');
+    expect(next.isRunning).toBe(false);
     expect(next.bankSeconds).toBe(state.config.longBreakMinutes * 60);
+  });
+});
+
+describe('SKIP_BREAK', () => {
+  it('returns to focus session, autoplays it, and keeps the bank reward and withdrawal eligibility', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      mode: 'break',
+      remainingSeconds: 0,
+      bankSeconds: 15 * 60,
+      savedFocusSeconds: 0,
+      canUseBank: true,
+    };
+
+    expect(timeBankReducer(state, { type: 'SKIP_BREAK' })).toEqual({
+      ...state,
+      mode: 'focus',
+      remainingSeconds: state.config.focusMinutes * 60,
+      isRunning: true,
+    });
+  });
+
+  it('cannot skip a break after its timer has started', () => {
+    const state: TimeBankState = {
+      ...createInitialTimeBankState(),
+      mode: 'break',
+      remainingSeconds: 5 * 60,
+      isRunning: true,
+      savedFocusSeconds: 0,
+    };
+
+    expect(timeBankReducer(state, { type: 'SKIP_BREAK' })).toBe(state);
   });
 });
 
@@ -331,8 +371,10 @@ describe('EXIT_BREAK_EARLY', () => {
   it('returns unused partial-break time without exceeding the pre-break bank balance', () => {
     const bankState: TimeBankState = {
       ...createInitialTimeBankState(),
+      remainingSeconds: 20 * 60,
       sessionNumber: 2,
       bankSeconds: 15 * 60,
+      canUseBank: true,
     };
     const breakState = timeBankReducer(bankState, {
       type: 'START_BREAK',
@@ -349,7 +391,7 @@ describe('EXIT_BREAK_EARLY', () => {
       ...partiallyUsedBreakState,
       mode: 'focus',
       sessionNumber: 2,
-      remainingSeconds: bankState.config.focusMinutes * 60,
+      remainingSeconds: partiallyUsedBreakState.savedFocusSeconds,
       isRunning: true,
       bankSeconds: 12 * 60,
       savedFocusSeconds: 0,
