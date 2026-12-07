@@ -1,9 +1,129 @@
+import { useEffect, useReducer } from 'react';
+import {
+  createInitialTimeBankState,
+  timeBankReducer,
+} from './state/timeBankReducer';
+
+function formatTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export default function App() {
+  const [state, dispatch] = useReducer(
+    timeBankReducer,
+    undefined,
+    createInitialTimeBankState,
+  );
+
+  useEffect(() => {
+    if (!state.isRunning) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      dispatch({ type: 'TICK_TIMER' });
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [state.isRunning]);
+
+  const isPostFocusBreak =
+    state.mode === 'break' &&
+    state.remainingSeconds === 0 &&
+    state.savedFocusSeconds === 0;
+
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-      <h1 className="text-3xl font-bold text-emerald-400">
-        Time Bank is ready!
-      </h1>
-    </main>
-  )
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+      <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8">
+        <header className="mb-8 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-emerald-400">
+            Time Bank
+          </p>
+          <h1 className="mt-3 text-2xl font-bold">
+            Session {state.sessionNumber}
+          </h1>
+          <p className="mt-1 text-slate-400">
+            {state.mode === 'focus' ? 'Focus' : 'Break'}
+            {state.isRunning ? ' · Running' : ' · Paused'}
+          </p>
+        </header>
+
+        <p className="mb-8 text-center font-mono text-7xl font-bold text-emerald-300">
+          {formatTime(state.remainingSeconds)}
+        </p>
+
+        <div className="mb-8 rounded-2xl bg-slate-800/70 py-4 text-center">
+          <p className="text-sm text-slate-400">Time Bank</p>
+          <p className="mt-1 font-mono text-2xl">
+            {formatTime(state.bankSeconds)}
+          </p>
+        </div>
+
+        <div className="flex flex-col">
+          {state.isRunning ? (
+            <button
+              className="rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
+              onClick={() => dispatch({ type: 'PAUSE_TIMER' })}
+              type="button"
+            >
+              Pause
+            </button>
+          ) : state.remainingSeconds > 0 ? (
+            <button
+              className="rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
+              onClick={() => dispatch({ type: 'START_TIMER' })}
+              type="button"
+            >
+              Start
+            </button>
+          ) : null}
+
+          {isPostFocusBreak && (
+            <>
+              <button
+                className="rounded-xl border border-emerald-400 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={state.bankSeconds <= 0}
+                onClick={() => dispatch({ type: 'START_BREAK' })}
+                type="button"
+              >
+                Start break from bank
+              </button>
+              <button
+                className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
+                onClick={() => dispatch({ type: 'SKIP_BREAK' })}
+                type="button"
+              >
+                Skip break
+              </button>
+            </>
+          )}
+
+          {state.mode === 'focus' &&
+            state.canUseBank &&
+            state.bankSeconds > 0 && (
+              <button
+                className="rounded-xl border border-emerald-400 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-400/10"
+                onClick={() => dispatch({ type: 'START_BREAK' })}
+                type="button"
+              >
+                Take a bank break
+              </button>
+            )}
+
+          {state.mode === 'break' && state.isRunning && (
+            <button
+              className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
+              onClick={() => dispatch({ type: 'EXIT_BREAK_EARLY' })}
+              type="button"
+            >
+              End break early
+            </button>
+          )}
+        </div>
+      </section>
+    </main >
+  );
 }
