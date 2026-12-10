@@ -186,6 +186,20 @@ export function timeBankReducer(
       };
     }
 
+    case 'SET_STRICT_HOLD': {
+      if (state.config.strictHold === action.strictHold) {
+        return state;
+      }
+
+      return {
+        ...state,
+        config: {
+          ...state.config,
+          strictHold: action.strictHold,
+        },
+      };
+    }
+
     case 'EXIT_BREAK_EARLY': {
       if (state.mode !== 'break') {
         return state;

@@ -232,6 +232,36 @@ describe('SKIP_BREAK', () => {
   });
 });
 
+describe('SET_STRICT_HOLD', () => {
+  it('updates only the strict final-session hold setting', () => {
+    const state = createInitialTimeBankState();
+
+    expect(
+      timeBankReducer(state, {
+        type: 'SET_STRICT_HOLD',
+        strictHold: true,
+      }),
+    ).toEqual({
+      ...state,
+      config: {
+        ...state.config,
+        strictHold: true,
+      },
+    });
+  });
+
+  it('returns the same state when the setting is unchanged', () => {
+    const state = createInitialTimeBankState();
+
+    expect(
+      timeBankReducer(state, {
+        type: 'SET_STRICT_HOLD',
+        strictHold: false,
+      }),
+    ).toBe(state);
+  });
+});
+
 describe('EXIT_BREAK_EARLY', () => {
   it('returns unused break time to bank and restores savedFocusSeconds on EXIT_BREAK_EARLY', () => {
     const midBreakState: TimeBankState = {

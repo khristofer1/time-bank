@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import {
   createInitialTimeBankState,
   timeBankReducer,
@@ -12,6 +12,7 @@ function formatTime(totalSeconds: number): string {
 }
 
 export default function App() {
+  const [breakMinutes, setBreakMinutes] = useState('');
   const [state, dispatch] = useReducer(
     timeBankReducer,
     undefined,
@@ -34,6 +35,10 @@ export default function App() {
     state.mode === 'break' &&
     state.remainingSeconds === 0 &&
     state.savedFocusSeconds === 0;
+  const canWithdrawForBreak =
+    state.bankSeconds > 0 &&
+    state.canUseBank &&
+    (isPostFocusBreak || state.mode === 'focus');
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
@@ -62,7 +67,7 @@ export default function App() {
           </p>
         </div>
 
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-3">
           {state.isRunning ? (
             <button
               className="rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
@@ -82,36 +87,55 @@ export default function App() {
           ) : null}
 
           {isPostFocusBreak && (
+            <button
+              className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
+              onClick={() => {
+                setBreakMinutes('');
+                dispatch({ type: 'SKIP_BREAK' });
+              }}
+              type="button"
+            >
+              Skip break
+            </button>
+          )}
+
+          {canWithdrawForBreak && (
             <>
+              <label className="flex flex-col gap-2 text-sm text-slate-300">
+                Break duration in minutes
+                <input
+                  className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none focus:border-emerald-400"
+                  type="number"
+                  min={1}
+                  max={state.bankSeconds / 60}
+                  value={breakMinutes}
+                  onChange={(event) => setBreakMinutes(event.target.value)}
+                  aria-describedby="break-duration-help"
+                />
+              </label>
+              <p id="break-duration-help" className="text-xs text-slate-400">
+                Leave blank to use the full bank ({formatTime(state.bankSeconds)}). Fractions round to the nearest second.
+              </p>
               <button
                 className="rounded-xl border border-emerald-400 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={state.bankSeconds <= 0}
-                onClick={() => dispatch({ type: 'START_BREAK' })}
+                disabled={!isValidBreakMinutes(breakMinutes, state.bankSeconds)}
+                onClick={() => {
+                  const seconds = breakMinutes.trim()
+                    ? Math.round(Number(breakMinutes) * 60)
+                    : undefined;
+                  setBreakMinutes('');
+                  dispatch(
+                    seconds === undefined
+                      ? { type: 'START_BREAK' }
+                      : { type: 'START_BREAK', seconds },
+                  );
+                }}
                 type="button"
               >
-                Start break from bank
-              </button>
-              <button
-                className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
-                onClick={() => dispatch({ type: 'SKIP_BREAK' })}
-                type="button"
-              >
-                Skip break
+                {isPostFocusBreak ? 'Start break from bank' : 'Take a bank break'}
               </button>
             </>
           )}
-
-          {state.mode === 'focus' &&
-            state.canUseBank &&
-            state.bankSeconds > 0 && (
-              <button
-                className="rounded-xl border border-emerald-400 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-400/10"
-                onClick={() => dispatch({ type: 'START_BREAK' })}
-                type="button"
-              >
-                Take a bank break
-              </button>
-            )}
 
           {state.mode === 'break' && state.isRunning && (
             <button
@@ -123,7 +147,49 @@ export default function App() {
             </button>
           )}
         </div>
+
+        <fieldset className="mt-8 border-t border-slate-800 pt-6">
+          <legend className="mb-3 text-sm font-semibold text-slate-200">
+            Session settings
+          </legend>
+          <label className="flex cursor-pointer gap-3 text-sm text-slate-300">
+            <input
+              className="mt-0.5 size-4 accent-emerald-400"
+              type="checkbox"
+              checked={state.config.strictHold}
+              onChange={(event) =>
+                dispatch({
+                  type: 'SET_STRICT_HOLD',
+                  strictHold: event.target.checked,
+                })
+              }
+            />
+            <span>
+              Strict final-session hold
+              <span className="mt-1 block text-xs text-slate-400">
+                Hold the final session until the full long-break reward fits in the bank.
+              </span>
+            </span>
+          </label>
+        </fieldset>
       </section>
-    </main >
+    </main>
+  );
+}
+
+function isValidBreakMinutes(value: string, bankSeconds: number): boolean {
+  if (!value.trim()) {
+    return bankSeconds > 0;
+  }
+
+  const minutes = Number(value);
+  const seconds = minutes * 60;
+  const wholeSeconds = Math.round(seconds);
+
+  return (
+    Number.isFinite(minutes) &&
+    minutes > 0 &&
+    wholeSeconds > 0 &&
+    wholeSeconds <= bankSeconds
   );
 }
