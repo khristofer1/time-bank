@@ -1,8 +1,13 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import {
   createInitialTimeBankState,
   timeBankReducer,
 } from './state/timeBankReducer';
+import {
+  createBreakAlarmAudio,
+  loadBreakAlarmBuffer,
+  playBreakAlarm,
+} from './utils/breakAlarm';
 
 function formatTime(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
@@ -13,11 +18,19 @@ function formatTime(totalSeconds: number): string {
 
 export default function App() {
   const [breakMinutes, setBreakMinutes] = useState('');
+  const [alarmError, setAlarmError] = useState<string | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const alarmBufferPromiseRef = useRef<Promise<AudioBuffer> | null>(null);
   const [state, dispatch] = useReducer(
     timeBankReducer,
     undefined,
     createInitialTimeBankState,
   );
+
+  const previousTimerRef = useRef({
+    mode: state.mode,
+    isRunning: state.isRunning,
+  });
 
   useEffect(() => {
     if (!state.isRunning) {
@@ -30,6 +43,79 @@ export default function App() {
 
     return () => clearInterval(intervalId);
   }, [state.isRunning]);
+
+  useEffect(() => {
+    const previousTimer = previousTimerRef.current;
+    const breakEndedNaturally =
+      previousTimer.mode === 'break' &&
+      previousTimer.isRunning &&
+      state.mode === 'focus' &&
+      !state.isRunning;
+
+    previousTimerRef.current = {
+      mode: state.mode,
+      isRunning: state.isRunning,
+    };
+
+    if (breakEndedNaturally) {
+      const context = audioContextRef.current;
+      const bufferPromise = alarmBufferPromiseRef.current;
+      if (!context || !bufferPromise) {
+        setAlarmError('Start a timer once to enable the break alarm.');
+        return;
+      }
+
+      playBreakAlarm(context, bufferPromise).then(
+        () => setAlarmError(null),
+        (error: unknown) => {
+          setAlarmError(
+            error instanceof Error
+              ? error.message
+              : 'The break alarm could not be played.',
+          );
+        },
+      );
+    }
+  }, [state.isRunning, state.mode]);
+
+  function prepareAlarmAudio(): void {
+    try {
+      const context =
+        audioContextRef.current ?? createBreakAlarmAudio();
+      audioContextRef.current = context;
+      const resumePromise = context.resume();
+      const bufferPromise =
+        alarmBufferPromiseRef.current ?? loadBreakAlarmBuffer(context);
+      alarmBufferPromiseRef.current = bufferPromise;
+
+      void Promise.all([resumePromise, bufferPromise]).then(
+        () => setAlarmError(null),
+        (error: unknown) => {
+          setAlarmError(
+            error instanceof Error
+              ? error.message
+              : 'The break alarm could not be prepared.',
+          );
+        },
+      );
+    } catch (error: unknown) {
+      setAlarmError(
+        error instanceof Error
+          ? error.message
+          : 'Audio playback could not be enabled.',
+      );
+    }
+  }
+
+  function dispatchTimerAction(action:
+    | { type: 'START_TIMER' }
+    | { type: 'START_BREAK'; seconds?: number }
+    | { type: 'SKIP_BREAK' }
+    | { type: 'EXIT_BREAK_EARLY' },
+  ) {
+    prepareAlarmAudio();
+    dispatch(action);
+  }
 
   const isPostFocusBreak =
     state.mode === 'break' &&
@@ -79,7 +165,7 @@ export default function App() {
           ) : state.remainingSeconds > 0 ? (
             <button
               className="rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
-              onClick={() => dispatch({ type: 'START_TIMER' })}
+              onClick={() => dispatchTimerAction({ type: 'START_TIMER' })}
               type="button"
             >
               Start
@@ -91,7 +177,7 @@ export default function App() {
               className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
               onClick={() => {
                 setBreakMinutes('');
-                dispatch({ type: 'SKIP_BREAK' });
+                dispatchTimerAction({ type: 'SKIP_BREAK' });
               }}
               type="button"
             >
@@ -124,7 +210,7 @@ export default function App() {
                     ? Math.round(Number(breakMinutes) * 60)
                     : undefined;
                   setBreakMinutes('');
-                  dispatch(
+                  dispatchTimerAction(
                     seconds === undefined
                       ? { type: 'START_BREAK' }
                       : { type: 'START_BREAK', seconds },
@@ -140,13 +226,19 @@ export default function App() {
           {state.mode === 'break' && state.isRunning && (
             <button
               className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
-              onClick={() => dispatch({ type: 'EXIT_BREAK_EARLY' })}
+              onClick={() => dispatchTimerAction({ type: 'EXIT_BREAK_EARLY' })}
               type="button"
             >
               End break early
             </button>
           )}
         </div>
+
+        {alarmError && (
+          <p className="mt-4 text-sm text-amber-300" role="status">
+            {alarmError}
+          </p>
+        )}
 
         <fieldset className="mt-8 border-t border-slate-800 pt-6">
           <legend className="mb-3 text-sm font-semibold text-slate-200">

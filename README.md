@@ -101,7 +101,7 @@ Session advancement for the final session is evaluated as follows:
 ### 6. Break Time Ends Naturally
 
 * While a timer is running, it counts down once per second. It can be started or paused without changing its remaining time.
-* When the break session ends naturally, an alarm rings, and then it transitions to the focus session paused.
+* When the break session ends naturally, the alarm sound at `public/sounds/alarm.mp3` plays, and then it transitions to the focus session paused. The user must start a timer once to enable browser audio.
 * When transitioning to the focus session, it loads a saved focus time if any. If not, it loads a fresh full focus time duration.
 
 
