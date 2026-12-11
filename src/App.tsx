@@ -154,9 +154,39 @@ export default function App() {
           <p className={`text-sm font-semibold uppercase tracking-[0.25em] ${color.title}`}>
             Time Bank
           </p>
-          <h1 className="mt-3 text-2xl font-bold">
-            Session {state.sessionNumber}
-          </h1>
+          <ol
+            aria-label={`Session ${state.sessionNumber} of ${state.config.sessionsPerSet}`}
+            className="mt-4 flex justify-center gap-3"
+          >
+            {Array.from({ length: state.config.sessionsPerSet }, (_, index) => {
+              const sessionNumber = index + 1;
+              const isCurrentSession = sessionNumber === state.sessionNumber;
+              const isCompletedSession = sessionNumber < state.sessionNumber;
+              const status = isCurrentSession
+                ? state.mode === 'focus'
+                  ? 'current focus session'
+                  : 'current break session'
+                : isCompletedSession
+                  ? 'completed'
+                  : 'upcoming';
+              const dotColor = isCompletedSession
+                ? 'bg-emerald-500'
+                : isCurrentSession
+                  ? state.mode === 'break'
+                    ? color.bg4
+                    : `${color.bg3} animate-pulse`
+                  : 'bg-slate-700';
+
+              return (
+                <li
+                  aria-current={isCurrentSession ? 'step' : undefined}
+                  aria-label={`Session ${sessionNumber}: ${status}`}
+                  className={`size-4 rounded-full ${dotColor}`}
+                  key={sessionNumber}
+                />
+              );
+            })}
+          </ol>
           <p className="mt-1 text-slate-400">
             {state.mode === 'focus' ? 'Focus' : 'Break'}
             {state.isRunning ? ' · Running' : ' · Paused'}
