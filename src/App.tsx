@@ -46,22 +46,22 @@ export default function App() {
 
   useEffect(() => {
     const previousTimer = previousTimerRef.current;
-    const breakEndedNaturally =
-      previousTimer.mode === 'break' &&
+    const timerEndedNaturally =
       previousTimer.isRunning &&
-      state.mode === 'focus' &&
-      !state.isRunning;
+      !state.isRunning &&
+      ((previousTimer.mode === 'break' && state.mode === 'focus') ||
+        (previousTimer.mode === 'focus' && state.mode === 'break'));
 
     previousTimerRef.current = {
       mode: state.mode,
       isRunning: state.isRunning,
     };
 
-    if (breakEndedNaturally) {
+    if (timerEndedNaturally) {
       const context = audioContextRef.current;
       const bufferPromise = alarmBufferPromiseRef.current;
       if (!context || !bufferPromise) {
-        setAlarmError('Start a timer once to enable the break alarm.');
+        setAlarmError('Start a timer once to enable the alarm.');
         return;
       }
 
