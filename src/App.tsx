@@ -125,12 +125,33 @@ export default function App() {
     state.bankSeconds > 0 &&
     state.canUseBank &&
     (isPostFocusBreak || state.mode === 'focus');
+  const color = state.mode === 'break'
+    ? {
+      text: 'text-cyan-300',
+      fBorder: 'focus:border-cyan-400',
+      title: 'text-cyan-400',
+      bg3: 'bg-cyan-300',
+      bg3Hover: 'hover:bg-cyan-300',
+      bg4: 'bg-cyan-400',
+      bg4Hover: 'hover:bg-cyan-400/10',
+      accent: 'accent-cyan-400',
+    }
+    : {
+      text: 'text-emerald-300',
+      fBorder: 'focus:border-emerald-400',
+      title: 'text-emerald-400',
+      bg3: 'bg-emerald-300',
+      bg3Hover: 'hover:bg-emerald-300',
+      bg4: 'bg-emerald-400',
+      bg4Hover: 'hover:bg-emerald-400/10',
+      accent: 'accent-emerald-400',
+    }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
       <section className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-8">
         <header className="mb-8 text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-emerald-400">
+          <p className={`text-sm font-semibold uppercase tracking-[0.25em] ${color.title}`}>
             Time Bank
           </p>
           <h1 className="mt-3 text-2xl font-bold">
@@ -142,7 +163,7 @@ export default function App() {
           </p>
         </header>
 
-        <p className="mb-8 text-center font-mono text-7xl font-bold text-emerald-300">
+        <p className={`mb-8 text-center font-mono text-7xl font-bold ${color.text}`}>
           {formatTime(state.remainingSeconds)}
         </p>
 
@@ -156,7 +177,7 @@ export default function App() {
         <div className="flex flex-col gap-3">
           {state.isRunning ? (
             <button
-              className="rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
+              className={`rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
               onClick={() => dispatch({ type: 'PAUSE_TIMER' })}
               type="button"
             >
@@ -164,7 +185,7 @@ export default function App() {
             </button>
           ) : state.remainingSeconds > 0 ? (
             <button
-              className="rounded-xl bg-emerald-400 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
+              className={`rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
               onClick={() => dispatchTimerAction({ type: 'START_TIMER' })}
               type="button"
             >
@@ -190,7 +211,7 @@ export default function App() {
               <label className="flex flex-col gap-2 text-sm text-slate-300">
                 Break duration in minutes
                 <input
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none focus:border-emerald-400"
+                  className={`rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none ${color.fBorder}`}
                   type="number"
                   min={1}
                   max={state.bankSeconds / 60}
@@ -203,7 +224,7 @@ export default function App() {
                 Leave blank to use the full bank ({formatTime(state.bankSeconds)}). Fractions round to the nearest second.
               </p>
               <button
-                className="rounded-xl border border-emerald-400 py-3 font-semibold text-emerald-300 transition hover:bg-emerald-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+                className={`rounded-xl border border-cyan-400 py-3 font-semibold ${color.text} transition ${color.bg4Hover} disabled:cursor-not-allowed disabled:opacity-40`}
                 disabled={!isValidBreakMinutes(breakMinutes, state.bankSeconds)}
                 onClick={() => {
                   const seconds = breakMinutes.trim()
@@ -246,7 +267,7 @@ export default function App() {
           </legend>
           <label className="flex cursor-pointer gap-3 text-sm text-slate-300">
             <input
-              className="mt-0.5 size-4 accent-emerald-400"
+              className={`mt-0.5 size-4 ${color.accent}`}
               type="checkbox"
               checked={state.config.strictHold}
               onChange={(event) =>
