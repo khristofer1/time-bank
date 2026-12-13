@@ -19,8 +19,11 @@ function formatTime(totalSeconds: number): string {
 export default function App() {
   const [breakMinutes, setBreakMinutes] = useState('');
   const [alarmError, setAlarmError] = useState<string | null>(null);
+  const [isMoreActionsOpen, setIsMoreActionsOpen] = useState(false);
   const audioContextRef = useRef<AudioContext | null>(null);
   const alarmBufferPromiseRef = useRef<Promise<AudioBuffer> | null>(null);
+  const moreActionsRef = useRef<HTMLDivElement | null>(null);
+  const moreActionsButtonRef = useRef<HTMLButtonElement | null>(null);
   const [state, dispatch] = useReducer(
     timeBankReducer,
     undefined,
@@ -45,6 +48,36 @@ export default function App() {
   }, [state.isRunning]);
 
   useEffect(() => {
+    if (!isMoreActionsOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: PointerEvent): void {
+      if (
+        event.target instanceof Node &&
+        !moreActionsRef.current?.contains(event.target)
+      ) {
+        setIsMoreActionsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        setIsMoreActionsOpen(false);
+        moreActionsButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMoreActionsOpen]);
+
+  useEffect(() => {
     const previousTimer = previousTimerRef.current;
     const timerEndedNaturally =
       previousTimer.isRunning &&
@@ -58,6 +91,10 @@ export default function App() {
     };
 
     if (timerEndedNaturally) {
+      if (moreActionsRef.current?.contains(document.activeElement)) {
+        moreActionsButtonRef.current?.focus();
+      }
+      setIsMoreActionsOpen(false);
       const context = audioContextRef.current;
       const bufferPromise = alarmBufferPromiseRef.current;
       if (!context || !bufferPromise) {
@@ -78,7 +115,7 @@ export default function App() {
     }
   }, [state.isRunning, state.mode]);
 
-  function prepareAlarmAudio(): void {
+  function prepareAlarmAudio() {
     try {
       const context =
         audioContextRef.current ?? createBreakAlarmAudio();
@@ -117,6 +154,11 @@ export default function App() {
     dispatch(action);
   }
 
+  function closeMoreActionsMenu(): void {
+    setIsMoreActionsOpen(false);
+    moreActionsButtonRef.current?.focus();
+  }
+
   const isPostFocusBreak =
     state.mode === 'break' &&
     state.remainingSeconds === 0 &&
@@ -128,6 +170,7 @@ export default function App() {
   const color = state.mode === 'break'
     ? {
       text: 'text-cyan-300',
+      border: 'border-cyan-400',
       fBorder: 'focus:border-cyan-400',
       title: 'text-cyan-400',
       bg3: 'bg-cyan-300',
@@ -138,6 +181,7 @@ export default function App() {
     }
     : {
       text: 'text-emerald-300',
+      border: 'border-emerald-400',
       fBorder: 'focus:border-emerald-400',
       title: 'text-emerald-400',
       bg3: 'bg-emerald-300',
@@ -145,7 +189,7 @@ export default function App() {
       bg4: 'bg-emerald-400',
       bg4Hover: 'hover:bg-emerald-400/10',
       accent: 'accent-emerald-400',
-    }
+    };
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
@@ -173,7 +217,7 @@ export default function App() {
                 ? 'bg-emerald-500'
                 : isCurrentSession
                   ? state.mode === 'break'
-                    ? color.bg4
+                    ? `${color.bg4} animate-pulse`
                     : `${color.bg3} animate-pulse`
                   : 'bg-slate-700';
 
@@ -204,85 +248,135 @@ export default function App() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3">
-          {state.isRunning ? (
-            <button
-              className={`rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
-              onClick={() => dispatch({ type: 'PAUSE_TIMER' })}
-              type="button"
-            >
-              Pause
-            </button>
-          ) : state.remainingSeconds > 0 ? (
-            <button
-              className={`rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
-              onClick={() => dispatchTimerAction({ type: 'START_TIMER' })}
-              type="button"
-            >
-              Start
-            </button>
-          ) : null}
-
-          {isPostFocusBreak && (
-            <button
-              className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
-              onClick={() => {
-                setBreakMinutes('');
-                dispatchTimerAction({ type: 'SKIP_BREAK' });
-              }}
-              type="button"
-            >
-              Skip break
-            </button>
-          )}
-
-          {canWithdrawForBreak && (
-            <>
-              <label className="flex flex-col gap-2 text-sm text-slate-300">
-                Break duration in minutes
-                <input
-                  className={`rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none ${color.fBorder}`}
-                  type="number"
-                  min={1}
-                  max={state.bankSeconds / 60}
-                  value={breakMinutes}
-                  onChange={(event) => setBreakMinutes(event.target.value)}
-                  aria-describedby="break-duration-help"
-                />
-              </label>
-              <p id="break-duration-help" className="text-xs text-slate-400">
-                Leave blank to use the full bank ({formatTime(state.bankSeconds)}). Fractions round to the nearest second.
-              </p>
+        <div className="flex gap-3">
+          <div className="min-w-0 flex-1">
+            {state.isRunning ? (
               <button
-                className={`rounded-xl border border-cyan-400 py-3 font-semibold ${color.text} transition ${color.bg4Hover} disabled:cursor-not-allowed disabled:opacity-40`}
-                disabled={!isValidBreakMinutes(breakMinutes, state.bankSeconds)}
-                onClick={() => {
-                  const seconds = breakMinutes.trim()
-                    ? Math.round(Number(breakMinutes) * 60)
-                    : undefined;
-                  setBreakMinutes('');
-                  dispatchTimerAction(
-                    seconds === undefined
-                      ? { type: 'START_BREAK' }
-                      : { type: 'START_BREAK', seconds },
-                  );
-                }}
+                className={`w-full rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
+                onClick={() => dispatch({ type: 'PAUSE_TIMER' })}
                 type="button"
               >
-                {isPostFocusBreak ? 'Start break from bank' : 'Take a bank break'}
+                Pause
               </button>
-            </>
-          )}
+            ) : state.remainingSeconds > 0 ? (
+              <button
+                className={`w-full rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
+                onClick={() => dispatchTimerAction({ type: 'START_TIMER' })}
+                type="button"
+              >
+                Start
+              </button>
+            ) : (
+              <div aria-hidden="true" className="h-12" />
+            )}
+          </div>
 
-          {state.mode === 'break' && state.isRunning && (
+          <div className="relative shrink-0" ref={moreActionsRef}>
             <button
-              className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
-              onClick={() => dispatchTimerAction({ type: 'EXIT_BREAK_EARLY' })}
+              aria-controls="more-actions-panel"
+              aria-expanded={isMoreActionsOpen}
+              aria-label="More actions"
+              className="grid size-12 place-items-center rounded-xl border border-slate-700 text-slate-200 transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-300"
+              id="more-actions-button"
+              onClick={() => setIsMoreActionsOpen((isOpen) => !isOpen)}
+              ref={moreActionsButtonRef}
               type="button"
             >
-              End break early
+              <svg
+                aria-hidden="true"
+                className="size-5"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="5" cy="12" r="1.75" />
+                <circle cx="12" cy="12" r="1.75" />
+                <circle cx="19" cy="12" r="1.75" />
+              </svg>
             </button>
-          )}
+
+            <div
+              aria-labelledby="more-actions-button"
+              className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-xl"
+              hidden={!isMoreActionsOpen}
+              id="more-actions-panel"
+            >
+              <div className="flex flex-col gap-3">
+                {isPostFocusBreak && (
+                  <button
+                    className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
+                    onClick={() => {
+                      closeMoreActionsMenu();
+                      setBreakMinutes('');
+                      dispatchTimerAction({ type: 'SKIP_BREAK' });
+                    }}
+                    type="button"
+                  >
+                    Skip break
+                  </button>
+                )}
+
+                {canWithdrawForBreak && (
+                  <>
+                    <label className="flex flex-col gap-2 text-sm text-slate-300">
+                      Break duration in minutes
+                      <input
+                        className={`rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 font-mono text-white outline-none ${color.fBorder}`}
+                        type="number"
+                        min={1}
+                        max={state.bankSeconds / 60}
+                        value={breakMinutes}
+                        onChange={(event) => setBreakMinutes(event.target.value)}
+                        aria-describedby="break-duration-help"
+                      />
+                    </label>
+                    <p id="break-duration-help" className="text-xs text-slate-400">
+                      Leave blank to use the full bank ({formatTime(state.bankSeconds)}). Fractions round to the nearest second.
+                    </p>
+                    <button
+                      className={`rounded-xl border ${color.border} py-3 font-semibold ${color.text} transition ${color.bg4Hover} disabled:cursor-not-allowed disabled:opacity-40`}
+                      disabled={!isValidBreakMinutes(breakMinutes, state.bankSeconds)}
+                      onClick={() => {
+                        const seconds = breakMinutes.trim()
+                          ? Math.round(Number(breakMinutes) * 60)
+                          : undefined;
+                        closeMoreActionsMenu();
+                        setBreakMinutes('');
+                        dispatchTimerAction(
+                          seconds === undefined
+                            ? { type: 'START_BREAK' }
+                            : { type: 'START_BREAK', seconds },
+                        );
+                      }}
+                      type="button"
+                    >
+                      {isPostFocusBreak ? 'Start break from bank' : 'Take a bank break'}
+                    </button>
+                  </>
+                )}
+
+                {state.mode === 'break' && (
+                  <button
+                    className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
+                    onClick={() => {
+                      closeMoreActionsMenu();
+                      dispatchTimerAction({ type: 'EXIT_BREAK_EARLY' });
+                    }}
+                    type="button"
+                  >
+                    End break early
+                  </button>
+                )}
+
+                {!isPostFocusBreak &&
+                  !canWithdrawForBreak &&
+                  state.mode !== 'break' && (
+                    <p className="text-sm text-slate-400">
+                      No additional actions available.
+                    </p>
+                  )}
+              </div>
+            </div>
+          </div>
         </div>
 
         {alarmError && (
