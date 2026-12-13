@@ -159,6 +159,16 @@ export default function App() {
     moreActionsButtonRef.current?.focus();
   }
 
+  function startPrimaryTimer(): void {
+    setIsMoreActionsOpen(false);
+
+    if (!isPostFocusBreak) {
+      dispatchTimerAction({ type: 'START_TIMER' });
+    } else {
+      dispatchTimerAction({ type: 'START_BREAK' });
+    }
+  }
+
   const isPostFocusBreak =
     state.mode === 'break' &&
     state.remainingSeconds === 0 &&
@@ -258,16 +268,14 @@ export default function App() {
               >
                 Pause
               </button>
-            ) : state.remainingSeconds > 0 ? (
+            ) : (
               <button
                 className={`w-full rounded-xl ${color.bg4} py-3 font-semibold text-slate-950 transition ${color.bg3Hover}`}
-                onClick={() => dispatchTimerAction({ type: 'START_TIMER' })}
+                onClick={startPrimaryTimer}
                 type="button"
               >
                 Start
               </button>
-            ) : (
-              <div aria-hidden="true" className="h-12" />
             )}
           </div>
 
@@ -349,7 +357,7 @@ export default function App() {
                       }}
                       type="button"
                     >
-                      {isPostFocusBreak ? 'Start break from bank' : 'Take a bank break'}
+                      Start
                     </button>
                   </>
                 )}
