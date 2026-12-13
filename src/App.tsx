@@ -354,7 +354,7 @@ export default function App() {
                   </>
                 )}
 
-                {state.mode === 'break' && (
+                {state.mode === 'break' && !isPostFocusBreak && (
                   <button
                     className="rounded-xl border border-slate-700 py-3 font-semibold text-slate-200 transition hover:bg-slate-800"
                     onClick={() => {
